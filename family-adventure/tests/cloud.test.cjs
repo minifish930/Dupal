@@ -57,6 +57,13 @@ function createDevice(server, existingStorage = {}) {
   assert.equal(phone.run('state.tasks.find(t=>t.id===2).done'),true,'Task completion reaches second device');
   assert.equal(phone.run('state.people[0].xp'),200);
   phone.run('complete(2)');await settle();assert.equal(server.row.payload.people[0].xp,200,'No repeated completion reward');
+  laptop.run("moveMember(2,-1);saveSharedGoal({preventDefault(){},target:{title:'共享目标',description:'每人运动',reward:'野餐',icon:'🌳',allMembers:'on'}},null);saveRewardType({preventDefault(){},target:{name:'自定奖励',category:'家庭',icon:'🎁',cost:'12',minutes:'0'}},null)");await settle();await phone.pull();
+  assert.equal(phone.run('state.memberOrder.join()'),'0,2,1','Member display order syncs without reindexing');
+  assert.equal(phone.run('familyGoals()[1].title'),'共享目标','Custom common goals sync');
+  assert.equal(phone.run('rewardCatalog().slice(-1)[0].name'),'自定奖励','Custom reward types sync');
+  laptop.run('confirmDeleteTask(3)');await settle();await phone.pull();
+  assert.equal(phone.run('tasks().some(t=>t.id===3)'),false,'Task deletion syncs');
+  laptop.run('restoreTask(3)');await settle();await phone.pull();
   laptop.run('state.member=1;save()');await settle();assert.equal(phone.run('state.member'),0,'Role choice must not switch the other device');
   // Leave the phone stale, then edit the same family from both devices.
   laptop.run("state.people[0].role='电脑新角色';save()");await settle();

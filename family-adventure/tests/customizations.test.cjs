@@ -1,0 +1,34 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
+function device(snapshot){const nodes={},storage={};if(snapshot)storage['family-island-v1']=JSON.stringify(snapshot);const context={document:{querySelector:s=>nodes[s]??={innerHTML:'',textContent:'',style:{},open:false,showModal(){this.open=true},close(){this.open=false}}},window:{addEventListener(){}},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},location:{hash:''},setTimeout(){},setInterval(){},Date,Math,console,FormData:class{constructor(f){this.f=f}get(k){return this.f[k]??null}getAll(k){const v=this.f[k];return v==null?[]:Array.isArray(v)?v:[v]}}};vm.createContext(context);vm.runInContext(source,context);return {nodes,storage,run:s=>vm.runInContext(s,context),snapshot:()=>JSON.parse(vm.runInContext('JSON.stringify(state)',context))}}
+const d=device();
+d.run("state.people[0].name='Garmin';state.goal=[0,2];state.people[0].energy=80;state.history=[{m:2,name:'原兑换记录',cost:10,date:'2026/10/26',end:0}];state.records=[{date:'2026-10-26',people:[{minutes:12},{minutes:24},{minutes:36}]}];state.extraLegacyField={retained:true};save()");
+const original=d.snapshot();
+assert.equal(d.run('familyGoals()[0].done.join()'),'0,2','Existing common-task progress is retained');
+assert.equal(d.run('state.sharedGoals'),undefined,'Opening the page must not rewrite old data');
+assert.equal(d.run('rewardCatalog().length'),4);
+d.run('moveMember(2,-1)');assert.equal(d.run('members().map(x=>x.i).join()'),'0,2,1');
+let after=d.snapshot();assert.deepEqual(after.people,original.people);assert.deepEqual(after.tasks,original.tasks);assert.deepEqual(after.history,original.history);assert.deepEqual(after.records,original.records);assert.deepEqual(after.goal,original.goal);
+d.run('switchMember(2)');assert.equal(d.run('state.member'),2);assert.equal(d.nodes['#dialog'].open,false,'Member selection switches directly and dismisses menu');
+d.run('switchMember(0);state.timer={id:2,m:0,running:true};selected=2;confirmDeleteTask(2)');
+assert.equal(d.run('tasks().some(t=>t.id===2)'),false);assert.equal(d.run('state.timer'),null);assert.equal(d.run('selected'),null);assert.equal(d.run('state.people[0].xp'),original.people[0].xp);assert.equal(d.run('state.people[0].energy'),80);
+d.run('complete(2)');assert.equal(d.run('state.people[0].xp'),original.people[0].xp,'Deleted tasks cannot award points');
+d.run('restoreTask(2)');assert.equal(d.run('tasks().some(t=>t.id===2)'),true);
+d.run('confirmDeleteTask(1);restoreTask(1);complete(1)');assert.equal(d.run('state.people[0].xp'),original.people[0].xp,'Restoring a completed task cannot repeat its reward');
+d.run("saveSharedGoal({preventDefault(){},target:{title:'改名的共同任务',description:'共同完成小目标',reward:'选择周末活动',icon:'🌳',allMembers:'on'}},'legacy-home-goal')");
+assert.equal(d.run('goalProgress()'),2);assert.deepEqual(d.snapshot().goal,[0,2]);
+d.run("saveSharedGoal({preventDefault(){},target:{title:'家庭运动',description:'每人运动一次',reward:'公园游玩',icon:'🌳',participants:['0','2']}},null)");
+assert.equal(d.run('familyGoals().length'),2);assert.equal(d.run('goalMembers(familyGoals()[1]).length'),2);d.run('joinGoal(familyGoals()[1].id);joinGoal(familyGoals()[1].id)');assert.equal(d.run('goalProgress(familyGoals()[1].id)'),1);assert.deepEqual(d.snapshot().goal,[0,2]);
+d.run("state.member=1;joinGoal(familyGoals()[1].id)");assert.equal(d.run('goalProgress(familyGoals()[1].id)'),1,'Non-participants cannot complete a shared goal');
+d.run("state.member=0;state.goal=[0,1,2]");assert.equal(d.run('goalProgress()'),3,'Legacy goal updates from older clients stay visible');
+d.run("saveRewardType({preventDefault(){},target:{name:'自选午餐',category:'家庭美食',icon:'🍜',cost:'12',minutes:'0'}},null)");assert.equal(d.run('rewardCatalog().length'),5);d.run('confirmReward(rewardCatalog()[4].id)');assert.equal(d.run('person().energy'),68);assert.equal(d.run('state.history[0].name'),'自选午餐');
+const historyBeforeEdit=d.snapshot().history;
+d.run("saveRewardType({preventDefault(){},target:{name:'新的奖励',category:'户外',icon:'🌳',cost:'20',minutes:'10'}},rewardCatalog()[4].id)");assert.deepEqual(d.snapshot().history,historyBeforeEdit,'Editing a reward does not rewrite prior redemptions');
+d.run('confirmDeleteRewardType(rewardCatalog()[4].id)');assert.equal(d.run('rewardCatalog().length'),4);assert.deepEqual(d.snapshot().history,historyBeforeEdit);d.run('restoreRewardType(state.rewardTypes[4].id)');assert.equal(d.run('rewardCatalog().length'),5);
+const beforeInvalid=d.snapshot();d.run("saveRewardType({preventDefault(){},target:{name:'无效奖励',category:'测试',icon:'🎁',cost:'-100',minutes:'0'}},null)");assert.deepEqual(d.snapshot(),beforeInvalid,'Negative reward prices are rejected');
+d.run("saveRewardType({preventDefault(){},target:{name:'<img src=x onerror=alert(1)>',category:'测试',icon:'<svg>',cost:'0',minutes:'0'}},null)");assert(d.run('rewardPage()').includes('&lt;img'));assert(!d.run('rewardPage()').includes('<svg>'));
+d.run('save()');const persisted=d.snapshot(),reloaded=device(persisted);assert.deepEqual(reloaded.snapshot(),persisted,'New settings survive reload without data reset');assert.equal(reloaded.run('members().map(x=>x.i).join()'),'0,2,1');assert.deepEqual(persisted.extraLegacyField,{retained:true});assert.deepEqual(persisted.records,original.records);
+for(const id of ['today','plan','growth','rewards','family'])reloaded.run(`page='${id}';render()`);
+// The existing cloud payload includes extension fields without a DB migration.
+assert(persisted.memberOrder&&persisted.sharedGoals&&persisted.rewardTypes);
+console.log('PASS: old-data compatibility, direct switching, stable member ownership, task delete/restore, shared-goal editing and participants, reward customization/history, validation, escaping, reload persistence');
