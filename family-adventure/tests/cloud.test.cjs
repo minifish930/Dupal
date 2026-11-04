@@ -64,6 +64,12 @@ function createDevice(server, existingStorage = {}) {
   laptop.run('confirmDeleteTask(3)');await settle();await phone.pull();
   assert.equal(phone.run('tasks().some(t=>t.id===3)'),false,'Task deletion syncs');
   laptop.run('restoreTask(3)');await settle();await phone.pull();
+  laptop.run('activateTask(4);toggleTimer();state.timer.end=Date.now()+840000;activateTask(3)');await settle();await phone.pull();
+  assert.equal(phone.run('current().id'),3,'Manually activated task reaches other devices');
+  assert.equal(phone.run('state.pausedTaskTimers["0:4"].remaining'),840,'Paused task time syncs');
+  phone.run('activateTask(4)');await settle();await laptop.pull();
+  assert.equal(laptop.run('state.timer.id'),4,'Switching back restores the same task on both devices');
+  assert.equal(laptop.run('state.timer.remaining'),840,'Restored timer retains invested time');
   laptop.run('state.member=1;save()');await settle();assert.equal(phone.run('state.member'),0,'Role choice must not switch the other device');
   // Leave the phone stale, then edit the same family from both devices.
   laptop.run("state.people[0].role='电脑新角色';save()");await settle();
