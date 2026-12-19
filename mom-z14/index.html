@@ -1,0 +1,86 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>一束光的旅程 · MoM-z14</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060e1c;color:#edf4ff;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;--a:#6ce8de;--p:#ffcb78;--g:#c2aaff;--m:#aec0d7;font-variant-numeric:tabular-nums}main{max-width:1210px;margin:auto;padding:24px 32px}header,.row,.controls,.tabs,.stats,.lower{display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,34px);letter-spacing:.02em}h2{font-size:17px}small,.sub,summary{color:var(--m);font-size:13px}.eyebrow{font:600 12px monospace;letter-spacing:2px;color:var(--a)}.gold{color:var(--p)}.purple{color:var(--g)}.mint,a{color:var(--a)}
+.stats{margin:20px 0;align-items:stretch}.stats div{flex:1;padding:0 16px;border-left:2px solid #365271}.stats b{display:block;font-size:clamp(19px,2.5vw,30px);line-height:1.35}.stats em{font-size:13px;font-style:normal;font-weight:400;margin-left:5px}
+.panel{border:1px solid #263953;border-radius:18px;background:#0c192c;overflow:hidden}.stage{background:radial-gradient(ellipse at 77% 25%,#1a2540,transparent 60%),#091424}.row,.controls{padding:13px 20px}.tabs{gap:4px;flex-wrap:wrap}button,select{color:#c9d8ee;border:1px solid #344b68;background:#13243a;font:inherit;font-size:13px;padding:7px 13px;border-radius:8px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#193f4a;border-color:#60cfc8;color:#94fff3}#play{background:var(--a);color:#05242d;font-weight:700;min-width:84px}canvas{width:100%;display:block}#scene{height:225px}#chart{height:210px;cursor:crosshair;touch-action:none}#wave{height:92px}.controls{border-top:1px solid #273b56;background:#101f35}input{accent-color:var(--a);min-width:40px;flex:1;cursor:pointer}#read{font:13px monospace;color:var(--a)}.explain{padding:14px 20px;background:#102339;min-height:95px;border-top:1px solid #293e59}.explain p{color:#c9d9ed;margin-top:4px;font-size:14px}.lower{margin-top:16px;align-items:stretch}.lower .panel{padding:18px;flex:1;min-width:0}.lower .panel:first-child{flex:1.28}.legend{display:flex;gap:14px;font-size:12px;flex-wrap:wrap;margin:6px 0}.numbers{font-size:20px;margin:8px 0}.tag{border:1px solid #314259;padding:4px 10px;border-radius:12px;color:var(--m);font-size:12px}details{padding:16px 4px;color:#c8d7ea;font-size:14px}summary{cursor:pointer}details p{margin:9px 0}#axis{text-align:center;color:var(--m);font-size:12px;padding-bottom:8px}#modeHint{font-size:12px;color:var(--m)}@media(max-width:760px){main{padding:14px 10px}.lower{display:block}.lower .panel{margin:12px 0}.tag{display:none}.stats{gap:4px}.stats div{padding:0 5px}.stats em,.stats small{font-size:11px}.stats em{display:block;margin:0}.row,.controls{padding:10px;flex-wrap:wrap;gap:6px}.controls input{order:5;flex-basis:100%}button,select{padding:6px 9px}.explain{padding:12px}.lower .panel{padding:12px}#scene{height:218px}#modeHint{display:none}header .sub{font-size:12px}.stats b{font-size:19px}}
+</style>
+<main><header><div><div class=eyebrow>MoM-z14　/　z = 14.44</div><h1>一束光的旅程</h1><p class=sub>光走了约 135 亿年，为什么星系今天却远在约 340 亿光年之外？</p></div><span class=tag>平坦 ΛCDM　·　交互演示</span></header>
+<div class=stats><div><small>已传播时间</small><b class=mint><span id=elapsed></span><em>亿年</em></b></div><div><small>光子距我们</small><b class=gold><span id=dist></span><em>亿光年</em></b></div><div><small>星系距我们</small><b class=purple><span id=gal></span><em>亿光年</em></b></div></div>
+<div class="panel stage"><div class=row><div class=tabs><button id=proper>实际间距</button><button id=comoving>共动坐标</button></div><div class=tabs><button id=start>① 发光</button><button id=turn>② 最远点</button><button id=end>③ 今天</button></div></div>
+<canvas id=scene aria-label="星系在右，观测者在左，金色光子向左传播"></canvas><div id=axis></div>
+<div class=controls><button id=play>▶ 播放</button><input type=range id=time min=0 max=100000 step=1 aria-label="光传播时间"><span id=read></span><select id=speed aria-label=动画速度><option value=.5>0.5×</option><option value=1 selected>1×</option><option value=2>2×</option><option value=4>4×</option></select><button id=reset>重播</button></div>
+<div class=explain><h2 id=phase class=gold></h2><p id=detail></p></div></div>
+<div class=lower><div class=panel><h2>距离怎样随时间变化？</h2><div class=legend><span class=purple>━ 星系距离</span><span class=gold>━ 光子距离</span><span class=mint>┄ 光速 × 时间</span></div>
+<canvas id=chart aria-label="光子距离先增后减，星系距离持续增加"></canvas><div class=sub>拖动曲线图回看任意时刻。纵轴为固有距离或等效长度，横轴为已传播时间。</div></div>
+<div class=panel><h2>光波随空间伸长</h2><div class=numbers><span id=nm class=gold></span>　<span class=sub id=factor></span></div><canvas id=wave></canvas><p id=waveinfo class=sub></p><p class=sub style="margin-top:8px">以静止波长 121.6 nm 为例。波形横向比例固定，颜色仅示意，紫外和红外都超出人眼可见范围。</p></div></div>
+<details open><summary>为什么 135 亿年不对应今天的 135 亿光年？</summary>
+<p>发光时两地只相隔约 21.9 亿光年。光向我们传播时，途中各段空间也在伸长。把沿途每一小段按光经过它时的长度相加，得到光速 × 传播时间，约 135.1 亿光年。把这些空间段都按今天的尺度重新量一遍，得到约 338.3 亿光年。</p>
+<p>切换到「共动坐标」，相当于让尺子也随宇宙膨胀。星系与观测者的位置固定，光子从始至终朝我们移动。切回「实际间距」，尺子长度固定，光子到我们的距离会先增后减。最远点是距离变化的转折，光子始终没有掉头。</p>
+</details>
+<details><summary>计算方法、数据来源和示意限制</summary>
+<p>采用平坦 ΛCDM 模型，H₀ = 67.4 km/s/Mpc，Ωₘ = 0.315，Ωᵣ = 0.000092，ΩΛ = 0.684908。以今天 a = 1，发光时 aₑ = 1/15.44。H(a) = H₀ √(Ωᵣ/a⁴ + Ωₘ/a³ + ΩΛ)。以 16,000 段数值积分计算 dt = da/(aH)，光子的剩余共动距离 χ = ∫ₐ¹ c da/(a²H)。光子固有距离 D = aχ，星系固有距离为 aχₑ。</p>
+<p>沿指向我们的径向光路，dD/dt = H(t)D − c。这里的距离变化率由宇宙同一时刻的空间切片定义，可以大于 c。每位沿途的局部观测者测到的真空光速始终为 c。动画中的比例为 λ/λₑ = a/aₑ，累计红移为 a/aₑ − 1。</p>
+<p>假定星系和我们所在区域跟随哈勃流，忽略本动和局部引力。早期的观测端表示今天银河系所在的共动位置，当时地球还未形成。星系图标标出同一共动位置，并不展示该星系今天的真实外观。曲线是模型预测，图标大小与播放速度均为示意。</p>
+<p><a href="https://science.nasa.gov/missions/webb/nasa-webb-pushes-boundaries-of-observable-universe-closer-to-big-bang/">NASA · MoM-z14 观测</a>　<a href="https://arxiv.org/abs/1807.06209">Planck 宇宙学参数</a>　<a href="https://ned.ipac.caltech.edu/level5/Hogg/Hogg10.html">回溯时间公式</a></p></details></main>
+<script>
+const H=a=>Math.sqrt(.000092/a**4+.315/a**3+.684908)/145.073, ae=1/15.44,N=16000,da=(1-ae)/N;
+let age0=0;for(let i=0;i<N;i++){let a=ae*(i+.5)/N;age0+=ae/N/(a*H(a))}
+let rows=[{a:1,t:0,x:0}];for(let i=1;i<=N;i++){let a=1-i*da,m=a+da/2,dt=da/m/H(m),o=rows[i-1];rows.push({a,t:o.t+dt,x:o.x+dt/m})}
+rows.reverse();const T=rows[0].t,X=rows[0].x;let peak=0;
+rows.forEach((r,i)=>{r.t=T-r.t;r.d=r.a*r.x;r.g=r.a*X;r.v=H(r.a)*r.d-1;if(r.d>rows[peak].d)peak=i});
+const P=rows[peak];
+const $=id=>document.getElementById(id),gold='#ffcb78',purple='#c2aaff',mint='#6ce8de',dim='#adc2dc',grid='#31445c',fix=x=>x.toFixed(1),clamp=x=>Math.min(1,Math.max(0,x));
+let idx=0,co=false,playing=false,now=0,last=0;
+function canvas(id){let c=$(id),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}let g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return {w,h,g,
+line:(pts,col=grid,k=1,dash=[])=>{g.beginPath();g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=k;pts.forEach(([x,y])=>g.lineTo(x,y));g.stroke();g.setLineDash([])},
+dot:(x,y,r,col)=>{g.beginPath();g.fillStyle=col;g.arc(x,y,r,0,7);g.fill()},
+txt:(s,x,y,col=dim,size=12,align='center')=>{g.fillStyle=col;g.textAlign=align;g.font=size+'px system-ui';g.fillText(s,x,y)}}}
+function scene(r){
+const {g,w,h,line,dot,txt}=canvas('scene'),m=w<530?30:60,W=w-2*m,Y=105,x=v=>m+W*v/350,src=x(co?X:r.g),ph=x(co?r.x:r.d),f=co?1:r.a;
+for(let i=0;i<120;i++)dot((Math.sin(i*33)+1)*w/2,(Math.sin(i*53)+1)*h/2,.65,'#ffffff36');
+for(let i=0;i<=10;i++){let u=x(X*f*i/10);line([[u,60],[u,148]],'#8eaacc33');dot(u,148,2,'#6a829e')}
+line([[m,Y],[src,Y]],'#8d94c4',1.4,[3,4]);line([[m,158],[w-m,158]]);
+for(let i=0;i<=350;i+=w<530?100:50){line([[x(i),158],[x(i),164]]);txt(i,x(i),178)}
+line([[m,Y],[m,44]],mint);txt('我们',m,36,mint,13);
+dot(m,Y,10,'#144b5a');dot(m,Y,6,mint);dot(m,Y,3,'#122638');
+g.save();g.translate(src,Y);g.rotate(-.55);g.scale(1,.55);let glow=g.createRadialGradient(0,0,0,0,0,24);glow.addColorStop(0,'#ffffff');glow.addColorStop(.28,'#c5aaff');glow.addColorStop(1,'#a788ff00');dot(0,0,24,glow);g.restore();
+let sx=Math.min(w-55,Math.max(src,m+91));line([[src,Y-12],[src,56],[sx,42]],purple);txt('MoM-z14',sx,35,purple,14);
+let ptx=Math.max(54,Math.min(w-55,ph));line([[ph,Y+9],[ph,123],[ptx,130]],gold);txt(idx===N?'光已到达':'光子',ptx,144,gold,13);
+g.shadowColor=gold;g.shadowBlur=14;dot(ph,Y,6,gold);g.shadowBlur=0;dot(ph,Y,2.8,'white');
+if(idx<N){let a=Math.min(w-83,Math.max(m+8,ph-23));line([[a+46,76],[a,76],[a+7,71]],gold,2);line([[a,76],[a+7,81]],gold,2);txt('c',a+54,80,gold,14)}
+txt('宇宙年龄 '+fix(age0+r.t)+' 亿年   ·   尺度 a = '+r.a.toFixed(3),w/2,206,dim,w<420?11:13);
+$('axis').textContent=co?'共动距离（亿光年） · 按今天的尺度标注':'固有距离（亿光年） · 竖线间距随空间伸长'}
+
+function chart(r){
+let {w,h,line,dot,txt}=canvas('chart'),x=t=>38+(w-53)*t/T,y=d=>h-32-d*(h-58)/350;
+for(let i of [0,100,200,300]){line([[38,y(i)],[w-15,y(i)]]);txt(i,31,y(i)+4,dim,11,'right')}
+for(let t of [0,37.7,80,135])txt(t,x(t),h-13,dim,11);
+txt('亿光年',4,14,dim,11,'left');txt('亿年',w-4,h-1,dim,10,'right');
+line([[x(0),y(0)],[x(T),y(T)]],mint,1.5,[5,4]);
+for(let [k,c] of [['g',purple],['d',gold]]){let v=[];for(let i=0;i<=N;i+=40)v.push([x(rows[i].t),y(rows[i][k])]);line(v,c,2.3)}
+line([[x(r.t),20],[x(r.t),y(0)]],'#ffffff77',1,[3,4]);for(let [k,c] of [['g',purple],['d',gold],['t',mint]])dot(x(r.t),y(r[k]),4,c);
+dot(x(P.t),y(P.d),3,gold);txt('最高 58.5',x(P.t)+5,y(P.d)-10,gold,11,'left');txt('338.3',w-16,17,purple,12,'right');txt('135.1',w-16,y(T)-8,mint,11,'right')}
+function wave(r){
+let {w,h,line,txt}=canvas('wave'),k=r.a/ae,n=121.6*k;
+for(let [v,Y,col] of [[1,22,'#b49ce9'],[k,67,gold]]){let pts=[];for(let i=0;i<=w-56;i++)pts.push([56+i,Y+14*Math.sin(2*Math.PI*i*17/(w-56)/v)]);line(pts,col,1.8);txt(Y===22?'发出':'此刻',0,Y+4,col,12,'left')}
+$('nm').textContent=fix(n)+' nm';$('factor').textContent='伸长至 '+k.toFixed(2)+' 倍';
+$('waveinfo').textContent='累计红移 z = '+(k-1).toFixed(2)+'　·　'+(n<380?'紫外':n<780?'可见光':'近红外')+'波段'}
+function render(){let r=rows[idx];scene(r);chart(r);wave(r);
+for(let [id,v] of [['elapsed',r.t],['dist',r.d],['gal',r.g]])$(id).textContent=fix(v);
+$('time').value=1e5*r.t/T;$('read').textContent=fix(r.t)+' / 135.1 亿年';
+$('proper').setAttribute('aria-pressed',!co);$('comoving').setAttribute('aria-pressed',co);
+let [s,d]=idx===0?['① 发光时，两地相距 21.9 亿光年','金点和紫色星系重合。光子将向左传播，沿途每位观测者测得的光速都是 c。按下播放，观察金点与左侧观测者的距离。']:idx===N?['③ 今天，光子终于到达','经过 135.1 亿年，光子距离归零。星系所在位置与我们的间距增至 338.3 亿光年，约为发光时的 15.44 倍。我们看到的仍是它发光时的样子。']:Math.abs(r.t-P.t)<.08?['② 光子距我们最远，约 58.5 亿光年','这时 H × D 恰好等于光速 c，距离变化率为零。光子在局部依旧以光速向我们传播，接下来它与我们的距离开始缩短。']:idx<peak?['光向我们飞，距离却在增加','沿途空间的伸长使距离每单位时间增加约 '+(r.v+1).toFixed(2)+' c，超过光向我们前进的贡献。此时光子的固有距离仍在增大。']:['光在靠近，星系仍在远离','此刻 H × D ≈ '+(r.v+1).toFixed(2)+' c，小于 c。空间仍在膨胀，但光子和我们的间距逐渐缩短。'];
+$('phase').textContent=s;$('detail').textContent=co?'这把尺子随空间一起伸长，竖线保持不动，光子一路向左。上方数字和下方曲线仍按固有距离显示。'+(idx===N?'今天两种坐标重合。':''):d}
+function run(on){playing=on;last=0;$('play').textContent=playing?'Ⅱ 暂停':idx===N?'▶ 再看':'▶ 播放'}
+function jump(i){run(false);idx=i;now=rows[i].t;render()}
+function seek(t){now=t;let a=0,b=N;while(a<b){let m=(a+b)>>1;if(rows[m].t<t)a=m+1;else b=m}idx=a;render()}
+$('proper').onclick=()=>{co=false;render()};$('comoving').onclick=()=>{co=true;render()};
+$('start').onclick=()=>jump(0);$('turn').onclick=()=>jump(peak);$('end').onclick=()=>jump(N);
+$('reset').onclick=()=>{jump(0);run(true)};$('play').onclick=()=>{if(idx===N)jump(0);run(!playing)};
+$('time').oninput=e=>{run(false);seek(T*e.target.value/1e5)};
+function scrub(e){let b=$('chart').getBoundingClientRect();run(false);seek(T*clamp((e.clientX-b.left-38)/(b.width-53)))}
+$('chart').onpointerdown=e=>{$('chart').setPointerCapture(e.pointerId);scrub(e)};
+$('chart').onpointermove=e=>{if($('chart').hasPointerCapture(e.pointerId))scrub(e)};
+function tick(ts){if(playing){if(!last)last=ts;if(ts-last>=30){let dt=Math.min(100,ts-last);last=ts;seek(Math.min(T,now+dt*T*Number($('speed').value)/30000));if(idx===N)run(false)}}requestAnimationFrame(tick)}
+window.addEventListener('resize',render);jump(0);requestAnimationFrame(tick)
+</script></html>
